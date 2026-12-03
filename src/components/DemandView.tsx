@@ -32,9 +32,15 @@ export const DemandView: React.FC<DemandViewProps> = ({
   const projectedFemale = (pFemaleBase * simFemale) / 100;
   const projectedTotal = projectedMale + projectedFemale;
 
-  const TOTAL_QUOTA = 4836;
-  const COED_QUOTA = 4428;
-  const GIRLS_QUOTA = 408;
+  const TOTAL_QUOTA = schools.reduce((sum, school) => sum + school.quota, 0);
+  const GIRLS_QUOTA = schools.reduce((sum, school) => sum + (school.girls ? school.quota : 0), 0);
+  const COED_QUOTA = TOTAL_QUOTA - GIRLS_QUOTA;
+  const continuingQuota2026 = schools.reduce((sum, school) => sum + school.quota2026, 0);
+  const bucheonHighQuota2026 = 168;
+  const quota2026 = continuingQuota2026 + bucheonHighQuota2026;
+  const quotaChange = TOTAL_QUOTA - quota2026;
+  const continuingChange = TOTAL_QUOTA - continuingQuota2026;
+  const quotaBarScale = Math.max(quota2026, TOTAL_QUOTA) || 1;
 
   // Assumed capacity for male and female
   const assumedMaleQuota = (COED_QUOTA * simSplit) / 100;
@@ -100,7 +106,7 @@ export const DemandView: React.FC<DemandViewProps> = ({
               {formatNumber(TOTAL_QUOTA, 0)}명
             </strong>
             <p className="break-keep text-pretty text-xs text-[#8c745c] mt-1">
-              남녀공학 4,428명 · 여학교 408명 (총 22개교 195학급)
+              남녀공학 {formatNumber(COED_QUOTA, 0)}명 · 여학교 {formatNumber(GIRLS_QUOTA, 0)}명 (총 {schools.length}개교 {appData.admissionPlan?.classes ?? 195}학급)
             </p>
           </div>
         </div>
@@ -186,7 +192,7 @@ export const DemandView: React.FC<DemandViewProps> = ({
                   {formatNumber(Math.round(projectedTotal), 0)}명
                 </strong>
                 <span className="text-xs text-[#8c745c]">
-                  / 총 모집정원 4,836명
+                  / 총 모집정원 {formatNumber(TOTAL_QUOTA, 0)}명
                 </span>
               </div>
               <p className="text-xs text-[#6e5842]">
@@ -214,7 +220,7 @@ export const DemandView: React.FC<DemandViewProps> = ({
             {/* Slider: Co-ed Male Ratio Split */}
             <div className="pt-2 border-t border-[#f0e4d4] space-y-2">
               <div className="flex justify-between text-xs font-bold text-[#261d13]">
-                <label htmlFor="sim-split">남녀공학(4,428명) 내 남학생 비율 가정</label>
+                <label htmlFor="sim-split">남녀공학({formatNumber(COED_QUOTA, 0)}명) 내 남학생 비율 가정</label>
                 <span className="text-[#b85e00] font-black">{simSplit}%</span>
               </div>
               <input
@@ -227,7 +233,7 @@ export const DemandView: React.FC<DemandViewProps> = ({
                 className="w-full accent-[#ed8200] cursor-pointer"
               />
               <p className="break-keep text-pretty text-[11px] text-[#8c745c]">
-                공학 학교의 실제 남녀 배정 비율은 지원 상황에 따라 결정됩니다. (여고 2개교 정원 408명은 여학생 전용)
+                공학 학교의 실제 남녀 배정 비율은 지원 상황에 따라 결정됩니다. (여고 2개교 정원 {formatNumber(GIRLS_QUOTA, 0)}명은 여학생 전용)
               </p>
             </div>
 
@@ -281,34 +287,34 @@ export const DemandView: React.FC<DemandViewProps> = ({
               <div>
                 <div className="flex justify-between text-xs text-[#5c4936] mb-1 font-semibold">
                   <span>2026학년도 모집정원</span>
-                  <span>5,037명</span>
+                  <span>{formatNumber(quota2026, 0)}명</span>
                 </div>
                 <div className="h-4 w-full bg-stone-100 rounded-full overflow-hidden">
-                  <div className="h-full bg-stone-400 rounded-full w-[80%]" />
+                  <div className="h-full bg-stone-400 rounded-full" style={{ width: `${(quota2026 / quotaBarScale) * 100}%` }} />
                 </div>
               </div>
 
               <div>
                 <div className="flex justify-between text-xs text-[#ed8200] mb-1 font-bold">
                   <span>2027학년도 모집정원</span>
-                  <span>4,836명</span>
+                  <span>{formatNumber(TOTAL_QUOTA, 0)}명</span>
                 </div>
                 <div className="h-4 w-full bg-stone-100 rounded-full overflow-hidden">
-                  <div className="h-full bg-[#ed8200] rounded-full w-[76.8%]" />
+                  <div className="h-full bg-[#ed8200] rounded-full" style={{ width: `${(TOTAL_QUOTA / quotaBarScale) * 100}%` }} />
                 </div>
               </div>
             </div>
 
             <div className="p-4 bg-[#faf6f0] rounded-xl border border-[#ede0ce] text-xs text-[#6e5842] leading-relaxed space-y-2">
               <p className="font-bold text-[#261d13]">
-                전체 정원 변화: 총 -201명 감소
+                전체 정원 변화: {quotaChange === 0 ? '변동 없음' : `${formatNumber(Math.abs(quotaChange), 0)}명 ${quotaChange > 0 ? '증가' : '감소'}`}
               </p>
               <ul className="list-disc pl-4 space-y-1">
                 <li>
                   <strong>부천고등학교의 과학고 전환:</strong> 2027년 3월 경기북과학고에 이은 전환으로 일반고 선발 대상(168명)에서 제외되었습니다.
                 </li>
                 <li>
-                  <strong>나머지 22개 일반고 합계:</strong> 학급당 인원 조정 등에 따라 33명 순감소했습니다.
+                  <strong>나머지 22개 일반고 합계:</strong> {continuingChange === 0 ? '변동이 없습니다.' : `${formatNumber(Math.abs(continuingChange), 0)}명 순${continuingChange > 0 ? '증가' : '감소'}했습니다.`}
                 </li>
               </ul>
             </div>

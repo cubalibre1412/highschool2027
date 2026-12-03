@@ -379,10 +379,10 @@ export const GuideView: React.FC<GuideViewProps> = ({
             <div>
               <FileText className="w-5 h-5 text-[#ed8200] mb-2" />
               <strong className="text-xs sm:text-sm font-bold text-[#261d13] group-hover:text-[#ed8200] block">
-                2027 신입생 전형계획 (PDF)
+                2027 신입생 전형계획 (기존 PDF)
               </strong>
               <p className="break-keep text-pretty text-[11px] text-[#8c745c] mt-1">
-                부천 22개교 모집정원(24쪽) 및 일정 포함
+                접수·배정 절차 참고. 모집정원은 11/27 변경 공고 기준
               </p>
             </div>
             <span className="text-[11px] text-[#b85e00] font-bold mt-3 flex items-center gap-1">
@@ -413,7 +413,7 @@ export const GuideView: React.FC<GuideViewProps> = ({
           </a>
 
           <a
-            href="/admissions-2027.pdf"
+            href={appData.admissionPlan?.quotaUpdate?.noticeUrl ?? "https://www.goebc.kr/goebc/na/ntt/selectNttInfo.do?mi=11065&bbsId=6318&nttSn=1242521"}
             target="_blank"
             rel="noopener noreferrer"
             className="p-4 bg-[#faf7f2] hover:bg-[#f5ede2] rounded-2xl border border-[#ebdcc9] transition-all flex flex-col justify-between group"
@@ -421,14 +421,35 @@ export const GuideView: React.FC<GuideViewProps> = ({
             <div>
               <FileText className="w-5 h-5 text-[#ed8200] mb-2" />
               <strong className="text-xs sm:text-sm font-bold text-[#261d13] group-hover:text-[#ed8200] block">
-                2027 모집 전형 공고 (PDF)
+                2027 모집 전형 변경 공고 (11/27)
               </strong>
               <p className="break-keep text-pretty text-[11px] text-[#8c745c] mt-1">
-                공식 세부 전형요강 전문
+                부천 일반고 확정 정원 4,929명 · 접수 일정 변경 없음
               </p>
             </div>
             <span className="text-[11px] text-[#b85e00] font-bold mt-3 flex items-center gap-1">
               <span>문서 열기</span>
+              <ExternalLink className="w-3 h-3" />
+            </span>
+          </a>
+
+          <a
+            href={appData.admissionPlan?.quotaUpdate?.schoolQuotasUrl ?? "https://www.goebc.kr/goebc/na/ntt/selectNttInfo.do?mi=11065&bbsId=6318&nttSn=1242295"}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="p-4 bg-[#faf7f2] hover:bg-[#f5ede2] rounded-2xl border border-[#ebdcc9] transition-all flex flex-col justify-between group"
+          >
+            <div>
+              <FileText className="w-5 h-5 text-[#ed8200] mb-2" />
+              <strong className="text-xs sm:text-sm font-bold text-[#261d13] group-hover:text-[#ed8200] block">
+                부천 학교별 확정 모집정원 (11/26)
+              </strong>
+              <p className="break-keep text-pretty text-[11px] text-[#8c745c] mt-1">
+                부천교육지원청 공고 및 학교별 정원표
+              </p>
+            </div>
+            <span className="text-[11px] text-[#b85e00] font-bold mt-3 flex items-center gap-1">
+              <span>공고 열기</span>
               <ExternalLink className="w-3 h-3" />
             </span>
           </a>

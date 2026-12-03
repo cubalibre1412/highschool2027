@@ -400,7 +400,7 @@ export default function App() {
       </main>
 
       {/* Footer & Brand Attribution */}
-      <Footer onSelectView={changeView} />
+      <Footer onSelectView={changeView} appData={appData} />
 
       {/* Compare Floating Bottom Bar */}
       {currentView === 'schools' && <CompareFloatingBar

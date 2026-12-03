@@ -1,13 +1,17 @@
 import React from 'react';
-import { ViewType } from '../types';
+import { AppData, ViewType } from '../types';
+import { formatNumber } from '../utils/geo';
 import { ExternalLink, ShieldCheck } from 'lucide-react';
 import { AcademyIntro } from './AcademyIntro';
 
 interface FooterProps {
   onSelectView: (view: ViewType) => void;
+  appData: AppData;
 }
 
-export const Footer: React.FC<FooterProps> = ({ onSelectView }) => {
+export const Footer: React.FC<FooterProps> = ({ onSelectView, appData }) => {
+  const schoolCount = appData.schools.length;
+  const totalQuota = appData.schools.reduce((sum, school) => sum + school.quota, 0);
   return (
     <footer className="bg-[#f5ede1] text-[#4a3b2c] border-t border-[#e2d2be] mt-16 pt-10 pb-12">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-8">
@@ -17,9 +21,9 @@ export const Footer: React.FC<FooterProps> = ({ onSelectView }) => {
             <ShieldCheck className="w-6 h-6 text-[#ed8200] shrink-0 mt-0.5" />
             <div className="text-sm leading-relaxed text-[#594734]">
               <p className="break-keep text-balance font-semibold text-[#2c2116] mb-1">
-                2027학년도 모집정원 기준 공지 (22개교 총 4,836명)
+                2027학년도 확정 모집정원 ({schoolCount}개교 총 {formatNumber(totalQuota, 0)}명)
               </p>
-              <p className="break-keep text-pretty">경기도교육청 신입생 전형계획 24쪽 기준으로 22개교 195학급 총 4,836명입니다. 2026학년도 정원은 2025년 9월 8일 배포된 안내 자료 기준으로 비교했습니다. 원서 접수 전 교육청 최신 공고를 확인해 주세요.</p>
+              <p className="break-keep text-pretty">11월 27일 변경 전형요강 기준입니다. 기존 계획보다 범박고·소사고 각 30명, 시온고 33명이 늘었으며 학급 수(195학급)와 원서 접수 일정은 그대로입니다.</p>
             </div>
           </div>
           <button

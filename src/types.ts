@@ -117,6 +117,7 @@ export interface AdmissionPlan {
   sha256: string;
   quotaPage: number;
   totalQuota: number;
+  quotaUpdate?: { effectiveDate: string; noticeUrl: string; schoolQuotasUrl: string; priorTotalQuota: number };
   classes: number;
   athletesPlanned: number;
   contact: {
