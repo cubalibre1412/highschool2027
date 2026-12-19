@@ -2,6 +2,8 @@ import { useState } from 'react';
 import { ArrowRight, Bookmark, Search } from 'lucide-react';
 import type { AdmissionYear, SavedMajor, University } from '../utils/pathway';
 import { subjectKey, usePathwayData } from '../utils/pathway';
+import { MajorRecommendations, SubjectReference } from './SubjectRecommendations';
+import type { RecommendationData } from '../utils/recommendations';
 
 export interface UniversityFilters {
   year: AdmissionYear;
@@ -24,6 +26,7 @@ const action = 'inline-flex min-h-11 items-center justify-center gap-2 rounded-x
 
 export function UniversityView({ filters, onFilter, saved, onToggleSave, onCompare, onOpenSaved }: Props) {
   const { data, failed, retry } = usePathwayData<{ universities: University[] }>('admissions');
+  const recommendations = usePathwayData<RecommendationData>('recommendations');
   const universities = data?.universities ?? [];
   const { year, query, university, college } = filters;
   const selectedUniversities = universities.filter((item) => !university || item.id === university);
@@ -117,6 +120,7 @@ export function UniversityView({ filters, onFilter, saved, onToggleSave, onCompa
       </section>
 
       {failed && <p role="alert">대학 자료를 불러오지 못했어요. <button type="button" className="underline" onClick={retry}>다시 불러오기</button></p>}
+      <SubjectReference data={recommendations.data} failed={recommendations.failed} retry={recommendations.retry} />
       {!data && !failed && <p role="status">대학 자료를 불러오고 있어요.</p>}
       {data && (showUniversities ? (
         <section aria-label="대학 고르기" className="grid grid-cols-2 gap-2 sm:grid-cols-3 xl:grid-cols-4">
@@ -128,20 +132,21 @@ export function UniversityView({ filters, onFilter, saved, onToggleSave, onCompa
           ))}
         </section>
       ) : (
-        <UniversityResults key={JSON.stringify(filters)} matches={matches} year={year} saved={saved} onToggleSave={onToggleSave} onCompare={onCompare}
+        <UniversityResults key={JSON.stringify(filters)} matches={matches} year={year} saved={saved} onToggleSave={onToggleSave} onCompare={onCompare} recommendations={recommendations.data}
           onClear={() => onFilter({ year, query: '', university: '', college: '' })} />
       ))}
     </div>
   );
 }
 
-function UniversityResults({ matches, year, saved, onToggleSave, onCompare, onClear }: {
+function UniversityResults({ matches, year, saved, onToggleSave, onCompare, onClear, recommendations }: {
   matches: { item: University; unit: University['years'][AdmissionYear]['units'][number]; key: string; index: number }[];
   year: AdmissionYear;
   saved: SavedMajor[];
   onToggleSave: Props['onToggleSave'];
   onCompare: Props['onCompare'];
   onClear: () => void;
+  recommendations: RecommendationData | null;
 }) {
   const pageSize = 24;
   const [limit, setLimit] = useState(pageSize);
@@ -174,6 +179,8 @@ function UniversityResults({ matches, year, saved, onToggleSave, onCompare, onCl
                   이 전공으로 고교 비교 <ArrowRight aria-hidden="true" size={16} />
                 </button>
               )}
+              {year === '2028' && recommendations && <MajorRecommendations data={recommendations}
+                major={{ key, university: item.name, name: unit.name, college: unit.college }} />}
               <details className="mt-2 border-t border-[#efe5d8] pt-1">
                 <summary className="cursor-pointer py-2 text-sm font-semibold">{year}학년도 대입 시행계획 보기</summary>
                 <div className="space-y-2 pb-2 text-sm text-[#594734]">

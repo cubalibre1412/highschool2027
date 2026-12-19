@@ -1,5 +1,8 @@
 import React from 'react';
 import { CourseGuide } from './CourseGuide';
+import { MajorRecommendations, SubjectReference } from './SubjectRecommendations';
+import { recommendationsForMajor, recommendationSubjects } from '../utils/recommendations';
+import type { RecommendationData } from '../utils/recommendations';
 import type { School, UserPrefs } from '../types';
 import { shortenSchoolName } from '../utils/geo';
 import { relatedSubjects, subjectKey, usePathwayData } from '../utils/pathway';
@@ -68,12 +71,14 @@ interface PlannerProps {
 
 export function CoursePlanner({ schools, prefs, saved, activeMajor, subjects, currentSubject, onFocusSubject, onSelectMajor, onSelectSubjects, onSelectSchools, onExploreMajors, onAddSchool, onSaveNote, onOpenWishlist }: PlannerProps) {
   const { data, failed, retry } = usePathwayData<Plans>('curriculum');
+  const recommendations = usePathwayData<RecommendationData>('recommendations');
   const [query, setQuery] = React.useState('');
   const candidates = prefs.compare.flatMap((id) => schools.filter((school) => school.id === id));
   const allSubjects = [...new Map(Object.values(data?.schools ?? {}).flatMap((plan) =>
     plan.courses.map((course) => [subjectKey(course.name), course.name] as const))).values()]
     .sort((a, b) => a.localeCompare(b, 'ko'));
-  const suggested = relatedSubjects(activeMajor, allSubjects);
+  const officialSubjects = recommendationSubjects(recommendationsForMajor(recommendations.data, activeMajor), allSubjects);
+  const suggested = officialSubjects.length ? officialSubjects : relatedSubjects(activeMajor, allSubjects);
   const choices = subjects.length > 0 ? subjects : suggested;
   const active = choices.includes(currentSubject) ? currentSubject : choices[0];
   const quickChoices = choices.slice(0, 6);
@@ -119,6 +124,8 @@ export function CoursePlanner({ schools, prefs, saved, activeMajor, subjects, cu
         </div>
       </details>
       <CourseGuide />
+      {activeMajor && recommendations.data && <MajorRecommendations data={recommendations.data} major={activeMajor} />}
+      <SubjectReference data={recommendations.data} failed={recommendations.failed} retry={recommendations.retry} />
 
       {failed && <p role="alert">편제표를 불러오지 못했어요. <button type="button" className="underline" onClick={retry}>다시 시도</button></p>}
       {!data && !failed && <p role="status">편제표를 불러오고 있어요.</p>}
@@ -127,7 +134,10 @@ export function CoursePlanner({ schools, prefs, saved, activeMajor, subjects, cu
           <section className="space-y-3 rounded-2xl border border-[#ebdcc9] bg-white p-4">
             <h2 className="text-base font-bold">비교할 과목 고르기</h2>
             {activeMajor && !suggested.length && <p className="break-keep text-pretty text-sm">이 전공에 연결된 과목 안내가 아직 없어요. 궁금한 과목을 직접 골라 보세요.</p>}
-            {activeMajor && suggested.length > 0 && <p className="break-keep text-pretty text-sm text-[#594734]">관련 과목은 진로 탐색에 참고하세요. 대학별 필수 과목은 해당 학년도 전형 안내에서 확인해 주세요.</p>}
+            {activeMajor && suggested.length > 0 && <p className="break-keep text-pretty text-sm text-[#594734]">
+              {officialSubjects.length ? (subjects.length ? '직접 고른 과목을 비교하고 있어요. 위의 2028학년도 권장·반영과목 안내에서 선택 조건도 함께 확인하세요.' : '어디가의 2028학년도 안내에 이름이 나온 과목부터 표시해요. ‘또는’, ‘몇 과목 이상’ 같은 조건은 위의 권장·반영과목 안내를 펼쳐 함께 읽어 보세요.') :
+                '관련 과목은 진로 탐색에 참고하세요. 대학별 핵심·권장과목은 해당 대입학년도의 대학 안내에서 확인해 주세요.'}
+            </p>}
             <label className="block text-sm font-semibold">
               <span className="sr-only">과목 이름 검색</span>
               <input type="search" value={query} onChange={(event) => setQuery(event.target.value)} placeholder="과목 검색 (예: 기하)"

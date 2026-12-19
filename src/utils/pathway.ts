@@ -60,7 +60,7 @@ export const relatedSubjects = (major: SavedMajor | undefined, subjects: string[
   return pattern ? subjects.filter((name) => pattern.test(name)) : [];
 };
 
-export function usePathwayData<T>(name: 'admissions' | 'curriculum') {
+export function usePathwayData<T>(name: 'admissions' | 'curriculum' | 'recommendations') {
   const [data, setData] = React.useState<T | null>(null);
   const [failed, setFailed] = React.useState(false);
   const [attempt, setAttempt] = React.useState(0);
