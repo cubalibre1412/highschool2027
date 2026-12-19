@@ -1,9 +1,10 @@
 import React from 'react';
 import { CourseGuide } from './CourseGuide';
+import { SchoolComparisonSummary } from './SchoolComparisonSummary';
 import { MajorRecommendations, SubjectReference } from './SubjectRecommendations';
 import { recommendationsForMajor, recommendationSubjects } from '../utils/recommendations';
 import type { RecommendationData } from '../utils/recommendations';
-import type { School, UserPrefs } from '../types';
+import type { School, UserPrefs, MiddleSchool, DetailTabType } from '../types';
 import { shortenSchoolName } from '../utils/geo';
 import { relatedSubjects, subjectKey, usePathwayData } from '../utils/pathway';
 import type { CurriculumPlan, SavedMajor } from '../utils/pathway';
@@ -55,6 +56,8 @@ export function SchoolPlan2027({ school }: { school: School }) {
 interface PlannerProps {
   schools: School[];
   prefs: UserPrefs;
+  originMiddle?: MiddleSchool | null;
+  onOpenDetail: (id: number, tab?: DetailTabType) => void;
   saved: SavedMajor[];
   activeMajor: SavedMajor | undefined;
   subjects: string[];
@@ -65,16 +68,17 @@ interface PlannerProps {
   onSelectSchools: () => void;
   onToggleCompare: (id: number) => void;
   onExploreMajors: () => void;
-  onAddSchool: (id: number) => void;
+  onAddSchool: (id: number, context: string) => void;
   onSaveNote: (id: number, note: string) => void;
   onOpenWishlist: () => void;
 }
 
-export function CoursePlanner({ schools, prefs, saved, activeMajor, subjects, currentSubject, onFocusSubject, onSelectMajor, onSelectSubjects, onSelectSchools, onToggleCompare, onExploreMajors, onAddSchool, onSaveNote, onOpenWishlist }: PlannerProps) {
+export function CoursePlanner({ schools, prefs, saved, activeMajor, subjects, currentSubject, onFocusSubject, onSelectMajor, onSelectSubjects, onSelectSchools, onToggleCompare, onExploreMajors, onAddSchool, onSaveNote, onOpenWishlist, originMiddle, onOpenDetail }: PlannerProps) {
   const { data, failed, retry } = usePathwayData<Plans>('curriculum');
   const recommendations = usePathwayData<RecommendationData>('recommendations');
   const [query, setQuery] = React.useState('');
   const [choosingSchools, setChoosingSchools] = React.useState(false);
+  const [comparisonTab, setComparisonTab] = React.useState<'courses' | 'school'>('courses');
   const comparisonRef = React.useRef<HTMLElement>(null);
   const candidates = prefs.compare.flatMap((id) => schools.filter((school) => school.id === id));
   const allSubjects = [...new Map(Object.values(data?.schools ?? {}).flatMap((plan) =>
@@ -84,6 +88,7 @@ export function CoursePlanner({ schools, prefs, saved, activeMajor, subjects, cu
   const suggested = officialSubjects.length ? officialSubjects : relatedSubjects(activeMajor, allSubjects);
   const choices = subjects.length > 0 ? subjects : suggested;
   const active = choices.includes(currentSubject) ? currentSubject : choices[0];
+  const context = [activeMajor ? `${activeMajor.name} · ${activeMajor.university}` : '', active ? `살펴본 과목: ${active}` : ''].filter(Boolean).join(' / ');
   const quickChoices = choices.slice(0, 6);
   if (active && !quickChoices.includes(active)) quickChoices.push(active);
   const matches = allSubjects.filter((name) => subjectKey(name).includes(subjectKey(query.trim()))).slice(0, 12);
@@ -195,6 +200,11 @@ export function CoursePlanner({ schools, prefs, saved, activeMajor, subjects, cu
           </section>
 
           {candidates.length >= 2 && <section ref={comparisonRef} className="scroll-mt-36 space-y-3">
+            <div role="group" aria-label="학교 비교 항목" className="flex flex-wrap gap-2">
+              <button type="button" aria-pressed={comparisonTab === 'courses'} className={comparisonTab === 'courses' ? primary : secondary} onClick={() => setComparisonTab('courses')}>과목 비교</button>
+              <button type="button" aria-pressed={comparisonTab === 'school'} className={comparisonTab === 'school' ? primary : secondary} onClick={() => setComparisonTab('school')}>통학·학교 정보</button>
+            </div>
+            {comparisonTab === 'school' ? <SchoolComparisonSummary schools={candidates} prefs={prefs} originMiddle={originMiddle} onOpenDetail={onOpenDetail} onToggleWishlist={(id) => onAddSchool(id, context)} selectedSubject={active ?? ''} onSelectSubject={addSubject} saveOnly /> : <>
             <h2 className="break-keep text-balance text-lg font-bold">{active ? `${active}, 학교마다 어떻게 배우나요?` : '학교별 편제표 확인 현황'}</h2>
             <div className="grid gap-3 md:grid-cols-2">
               {candidates.map((school) => {
@@ -237,6 +247,7 @@ export function CoursePlanner({ schools, prefs, saved, activeMajor, subjects, cu
                       <summary className="cursor-pointer py-1 font-semibold">2026학년도 실제 수강 기록 보기</summary>
                       <p className="break-keep text-pretty mt-1 pb-2">{past.length ? `2026학년도 1학기 ${past.map((grade) => `${grade}학년`).join(', ')} 수강 공시에서 확인했어요.` : '2026학년도 1학기 공시에서 같은 이름의 과목을 확인하지 못했어요.'}</p>
                     </details>}
+                    {prefs.wishlist.includes(school.id) && context && !(prefs.exploration?.[school.id] ?? []).includes(context) && <button type="button" className={secondary} onClick={() => onAddSchool(school.id, context)}>이 전공·과목도 지망표에 기록</button>}
                     {prefs.wishlist.includes(school.id) ? (
                       <label className="block text-sm font-semibold">
                         지망표에 남길 메모
@@ -244,12 +255,13 @@ export function CoursePlanner({ schools, prefs, saved, activeMajor, subjects, cu
                           value={prefs.notes[school.id] ?? ''} placeholder="예: 기하와 미적분Ⅱ를 함께 들을 수 있는지 물어보기"
                           onChange={(event) => onSaveNote(school.id, event.target.value)} />
                       </label>
-                    ) : <button type="button" className={secondary} onClick={() => onAddSchool(school.id)}>{shortenSchoolName(school.name)} 지망표에 담기</button>}
+                    ) : <button type="button" className={primary} onClick={() => onAddSchool(school.id, context)}>{shortenSchoolName(school.name)} 지망표에 담기</button>}
                   </article>
                 );
               })}
             </div>
-            {candidates.some((school) => prefs.wishlist.includes(school.id)) && <button type="button" className={primary} onClick={onOpenWishlist}>내 지망표에서 순서 정하기</button>}
+            </>}
+            {candidates.some((school) => prefs.wishlist.includes(school.id)) && <button type="button" className={primary} onClick={onOpenWishlist}>다음 · 내 지망표에서 순서 정하기</button>}
           </section>}
         </>
       )}

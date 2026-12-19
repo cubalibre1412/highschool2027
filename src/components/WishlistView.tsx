@@ -172,6 +172,8 @@ export const WishlistView: React.FC<WishlistViewProps> = ({
 
       onUpdatePrefs({
         gender: p.gender,
+        genderConfirmed: true,
+        exploration: p.exploration && typeof p.exploration === 'object' ? Object.fromEntries(Object.entries(p.exploration).filter(([id, value]) => schools.some((school) => String(school.id) === id) && Array.isArray(value)).map(([id, value]) => [id, (value as unknown[]).filter((item): item is string => typeof item === 'string')])) : {},
         origin: middles.some((m) => m.name === p.origin) ? p.origin : '',
         distance: typeof p.distance === 'boolean' ? p.distance : true,
         wishlist: Array.from(new Set<number>(p.wishlist)).filter((id) => {
@@ -225,23 +227,23 @@ export const WishlistView: React.FC<WishlistViewProps> = ({
         <div className="mt-6 pt-5 border-t border-[#f0e4d4] flex flex-wrap items-center justify-between gap-3">
           <div className="flex items-center gap-2 text-xs font-semibold text-[#5c4936]">
             <Sparkles className="w-4 h-4 text-[#ed8200]" />
-            <span>지망표 저장·내보내기:</span>
+            <span>가족과 함께 볼 파일 저장</span>
           </div>
 
           <div className="flex flex-wrap items-center gap-2">
             <button
               onClick={handleSaveImage}
               disabled={chosenSchools.length === 0 || isExportingImage || isExportingPdf}
-              className="inline-flex items-center gap-1.5 px-3.5 py-2 bg-[#ed8200] hover:bg-[#cf7200] disabled:opacity-40 text-white text-xs font-bold rounded-xl shadow-xs transition-colors"
+              className="inline-flex min-h-12 items-center justify-center gap-1.5 px-3.5 py-2 bg-[#ed8200] hover:bg-[#cf7200] disabled:opacity-40 text-white text-xs font-bold rounded-xl shadow-xs transition-colors"
             >
               <FileDown className="w-3.5 h-3.5" />
-              <span>{isExportingImage ? '이미지 생성 중…' : '이미지 저장 (JPG)'}</span>
+              <span>{isExportingImage ? '이미지 생성 중…' : '가족에게 보여줄 이미지 저장'}</span>
             </button>
 
             <button
               onClick={handleSavePdf}
               disabled={chosenSchools.length === 0 || isExportingPdf || isExportingImage}
-              className="inline-flex items-center gap-1.5 px-3.5 py-2 bg-white hover:bg-[#faf4ec] disabled:opacity-40 text-[#2c2217] text-xs font-bold rounded-xl border border-[#ebdcc9] transition-colors"
+              className="inline-flex min-h-12 items-center justify-center gap-1.5 px-3.5 py-2 bg-white hover:bg-[#faf4ec] disabled:opacity-40 text-[#2c2217] text-xs font-bold rounded-xl border border-[#ebdcc9] transition-colors"
             >
               <FileDown className="w-3.5 h-3.5" />
               <span>{isExportingPdf ? 'PDF 만드는 중…' : 'PDF 저장'}</span>
@@ -250,7 +252,7 @@ export const WishlistView: React.FC<WishlistViewProps> = ({
             <button
               onClick={handlePrint}
               disabled={chosenSchools.length === 0}
-              className="inline-flex items-center gap-1.5 px-3.5 py-2 bg-white hover:bg-[#faf4ec] disabled:opacity-40 text-[#2c2217] text-xs font-bold rounded-xl border border-[#ebdcc9] transition-colors"
+              className="inline-flex min-h-12 items-center justify-center gap-1.5 px-3.5 py-2 bg-white hover:bg-[#faf4ec] disabled:opacity-40 text-[#2c2217] text-xs font-bold rounded-xl border border-[#ebdcc9] transition-colors"
             >
               <Printer className="w-3.5 h-3.5" />
               <span>인쇄</span>
@@ -259,7 +261,7 @@ export const WishlistView: React.FC<WishlistViewProps> = ({
             <button
               onClick={handleExportCSV}
               disabled={chosenSchools.length === 0}
-              className="inline-flex items-center gap-1.5 px-3.5 py-2 bg-white hover:bg-[#faf4ec] disabled:opacity-40 text-[#2c2217] text-xs font-bold rounded-xl border border-[#ebdcc9] transition-colors"
+              className="inline-flex min-h-12 items-center justify-center gap-1.5 px-3.5 py-2 bg-white hover:bg-[#faf4ec] disabled:opacity-40 text-[#2c2217] text-xs font-bold rounded-xl border border-[#ebdcc9] transition-colors"
             >
               <FileSpreadsheet className="w-3.5 h-3.5 text-emerald-600" />
               <span>엑셀 CSV</span>
@@ -268,6 +270,7 @@ export const WishlistView: React.FC<WishlistViewProps> = ({
         </div>
       </div>
 
+      <p className="rounded-xl border border-[#ebdcc9] bg-white p-3 text-sm leading-relaxed">작성한 순서·메모·살펴본 전공과 과목은 이 브라우저에 자동 저장돼요. 가족과 공유하려면 이미지나 PDF로 저장하세요. 다른 기기에서 이어서 수정하려면 아래의 백업 기능을 이용하세요.</p>
       {/* Main Workspace Layout */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
         {/* Left: Ranked School Items List */}
@@ -297,7 +300,7 @@ export const WishlistView: React.FC<WishlistViewProps> = ({
                           disabled={idx === 0}
                           onClick={() => moveUp(idx)}
                           aria-label={`${s.name} 순위 올리기`}
-                          className="p-1.5 rounded-lg bg-[#faf5ee] text-[#78634d] hover:text-[#261d13] hover:bg-[#ede0ce] disabled:opacity-30 transition-colors"
+                          className="min-h-11 min-w-11 p-1.5 rounded-lg bg-[#faf5ee] text-[#78634d] hover:text-[#261d13] hover:bg-[#ede0ce] disabled:opacity-30 transition-colors"
                         >
                           <ArrowUp className="w-3.5 h-3.5" />
                         </button>
@@ -306,7 +309,7 @@ export const WishlistView: React.FC<WishlistViewProps> = ({
                           disabled={idx === chosenSchools.length - 1}
                           onClick={() => moveDown(idx)}
                           aria-label={`${s.name} 순위 내리기`}
-                          className="p-1.5 rounded-lg bg-[#faf5ee] text-[#78634d] hover:text-[#261d13] hover:bg-[#ede0ce] disabled:opacity-30 transition-colors"
+                          className="min-h-11 min-w-11 p-1.5 rounded-lg bg-[#faf5ee] text-[#78634d] hover:text-[#261d13] hover:bg-[#ede0ce] disabled:opacity-30 transition-colors"
                         >
                           <ArrowDown className="w-3.5 h-3.5" />
                         </button>
@@ -353,7 +356,7 @@ export const WishlistView: React.FC<WishlistViewProps> = ({
                           type="button"
                           onClick={() => removeSchool(s.id)}
                           aria-label={`${s.name} 지망표에서 삭제`}
-                          className="p-1.5 text-stone-400 hover:text-rose-600 hover:bg-rose-50 rounded-lg transition-colors"
+                          className="min-h-11 min-w-11 p-1.5 text-stone-400 hover:text-rose-600 hover:bg-rose-50 rounded-lg transition-colors"
                         >
                           <Trash2 className="w-4 h-4" />
                         </button>
@@ -371,7 +374,7 @@ export const WishlistView: React.FC<WishlistViewProps> = ({
                             placeholder="분 입력"
                             value={prefs.times[s.id] ?? ''}
                             onChange={(e) => handleTimeChange(s.id, e.target.value)}
-                            className="w-16 px-2 py-0.5 bg-white border border-[#ebdcc9] rounded-md text-xs font-bold text-center focus:ring-1 focus:ring-[#ed8200]"
+                            aria-label={`${s.name} 직접 확인한 통학시간(분)`} className="min-h-11 w-20 px-2 py-0.5 bg-white border border-[#ebdcc9] rounded-md text-xs font-bold text-center focus:ring-1 focus:ring-[#ed8200]"
                           />
                           <span>분</span>
                         </div>
@@ -382,6 +385,9 @@ export const WishlistView: React.FC<WishlistViewProps> = ({
 
                       {/* Note textarea */}
                       <div>
+                        {(prefs.exploration?.[s.id]?.length ?? 0) > 0 && <div className="mb-3 rounded-xl bg-[#fff4e5] p-3 text-sm leading-relaxed">
+                          <p className="font-bold">살펴본 전공·과목</p><ul className="mt-1 space-y-1">{prefs.exploration![s.id].map((item) => <li key={item} className="break-keep">{item}</li>)}</ul>
+                        </div>}
                         <textarea
                           rows={2}
                           value={prefs.notes[s.id] ?? ''}

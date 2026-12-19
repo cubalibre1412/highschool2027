@@ -120,7 +120,7 @@ export async function generateWishlistImages(
     y += 28;
 
     // Note / Reason
-    const note = prefs.notes[s.id];
+    const note = [...(prefs.exploration?.[s.id] ?? []).map((item) => `살펴본 전공·과목: ${item}`), prefs.notes[s.id]].filter(Boolean).join('\n');
     if (note && note.trim()) {
       font(17);
       const noteLines = wrapText(ctx, `메모: ${note.trim()}`, W - 2 * M - 95);
@@ -252,7 +252,7 @@ export function downloadWishlistCSV(
       prefs.times[s.id] ? String(prefs.times[s.id]) : '',
       String(s.quota),
       String(s.quota2026),
-      prefs.notes[s.id] || '',
+      [...(prefs.exploration?.[s.id] ?? []), prefs.notes[s.id]].filter(Boolean).join('\n'),
     ]);
   });
 

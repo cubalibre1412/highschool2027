@@ -15,6 +15,7 @@ import { PathwayHome, SavedMajorsView } from './components/PathwayHome';
 import { UniversityView } from './components/UniversityView';
 import type { UniversityFilters } from './components/UniversityView';
 import { CoursePlanner } from './components/CoursePlanner';
+import { JourneySteps } from './components/JourneySteps';
 import type { SavedMajor } from './utils/pathway';
 
 const views: ViewType[] = ['home', 'schools', 'universities', 'majors', 'courses', 'wishlist', 'demand', 'guide'];
@@ -137,7 +138,7 @@ export default function App() {
       const isActive = previous.activeKey === major.key;
       return { ...previous, saved: previous.saved.filter((item) => item.key !== major.key), activeKey: isActive ? '' : previous.activeKey };
     });
-    showToast(exists ? `${major.name} 저장을 해제했어요.` : `${major.name}을 관심 전공에 저장했어요.`);
+    showToast(exists ? `${major.name} 저장을 해제했어요.` : `관심 전공 저장 완료 · ${major.name}`);
   };
 
   const selectMajor = (key: string) => {
@@ -204,6 +205,20 @@ export default function App() {
       }
       return next;
     });
+  };
+
+  const recordSchoolExploration = (id: number, context: string) => {
+    const school = appData?.schools.find((item) => item.id === id);
+    if (!school || (prefs.gender === 'male' && school.girls)) return;
+    setPrefs((previous) => ({
+      ...previous,
+      wishlist: [...new Set([...previous.wishlist, id])],
+      exploration: {
+        ...previous.exploration,
+        [id]: [...new Set([...(previous.exploration?.[id] ?? []), context].filter(Boolean))],
+      },
+    }));
+    showToast('학교와 살펴본 전공·과목을 지망표에 담았어요.');
   };
 
   // Toggle wishlist item
@@ -316,6 +331,16 @@ export default function App() {
 
       {/* Main Container */}
       <main className="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-8">
+        {['universities', 'majors', 'courses', 'schools', 'wishlist'].includes(currentView) && <JourneySteps view={currentView} onNavigate={changeView} />}
+        {['courses', 'schools', 'wishlist'].includes(currentView) && !prefs.genderConfirmed ? (
+          <section className="mx-auto max-w-xl space-y-4 rounded-3xl border border-[#ebd5bc] bg-[#fff7ec] p-5 sm:p-8">
+            <h1 className="text-xl font-bold">지원할 수 있는 학교부터 확인해요</h1>
+            <p className="break-keep text-sm leading-relaxed">학생 기준을 골라 주세요. 남학생은 남녀공학 20곳, 여학생은 여고를 포함한 22곳을 살펴볼 수 있어요. 학교 찾기 설정에서 바꿀 수 있어요.</p>
+            <div className="grid grid-cols-2 gap-3">{(['male', 'female'] as const).map((gender) => <button type="button" key={gender}
+              className="min-h-14 rounded-xl border border-[#a34f00] bg-white px-3 font-bold text-[#793a00]"
+              onClick={() => updatePrefs({ gender, genderConfirmed: true })}>{gender === 'male' ? '남학생 · 20개교' : '여학생 · 22개교'}</button>)}</div>
+          </section>
+        ) : <>
         {currentView === 'home' && (
           <PathwayHome onNavigate={changeView} savedCount={pathway.saved.length} compareCount={prefs.compare.length} wishlistCount={prefs.wishlist.length} />
         )}
@@ -337,8 +362,8 @@ export default function App() {
             currentSubject={pathway.currentSubject} onFocusSubject={(currentSubject) => setPathway((previous) => ({ ...previous, currentSubject }))}
             onSelectMajor={selectMajor} onSelectSubjects={(subjects) => setPathway((previous) => ({ ...previous, subjects }))}
             onSelectSchools={chooseCourseSchools} onExploreMajors={() => changeView('universities')}
-            onToggleCompare={toggleCompare}
-            onAddSchool={toggleWishlist} onSaveNote={(id, note) => setPrefs((previous) => ({ ...previous, notes: { ...previous.notes, [id]: note } }))}
+            onToggleCompare={toggleCompare} originMiddle={originMiddle} onOpenDetail={handleOpenDetail}
+            onAddSchool={recordSchoolExploration} onSaveNote={(id, note) => setPrefs((previous) => ({ ...previous, notes: { ...previous.notes, [id]: note } }))}
             onOpenWishlist={() => changeView('wishlist')} />
         )}
 
@@ -398,13 +423,14 @@ export default function App() {
             onSelectMiddle={(name) => updatePrefs({ origin: name })}
           />
         )}
+        </>}
       </main>
 
       {/* Footer & Brand Attribution */}
       <Footer onSelectView={changeView} appData={appData} />
 
       {/* Compare Floating Bottom Bar */}
-      {currentView === 'schools' && <CompareFloatingBar
+      {currentView === 'schools' && prefs.genderConfirmed && <CompareFloatingBar
         compareIds={prefs.compare}
         schools={appData.schools}
         onOpenCompare={() => choosingCourseSchools ? changeView('courses') : setIsCompareOpen(true)}

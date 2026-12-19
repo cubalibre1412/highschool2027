@@ -147,6 +147,8 @@ export type SchoolSortType = 'name' | 'distance' | 'change';
 export type DetailTabType = 'overview' | 'curriculum' | 'assessment' | 'achievement' | 'graduates';
 
 export interface UserPrefs {
+  genderConfirmed?: boolean;
+  exploration?: Record<number, string[]>;
   gender: GenderType;
   origin: string;
   distance: boolean;

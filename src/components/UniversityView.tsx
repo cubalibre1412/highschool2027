@@ -10,7 +10,19 @@ export interface UniversityFilters {
   query: string;
   university: string;
   college: string;
+  topic?: string;
 }
+
+const topics = [
+  { label: '컴퓨터·게임', words: ['컴퓨터', '소프트웨어', '인공지능', '게임', '정보보호'] },
+  { label: '건강·의료', words: ['의학', '의예', '간호', '약학', '약과학', '치의', '한의', '보건'] },
+  { label: '사람·교육', words: ['교육', '심리', '사회복지', '아동'] },
+  { label: '경영·경제', words: ['경영', '경제', '회계', '무역'] },
+  { label: '과학·공학', words: ['공학', '물리', '화학', '생명', '수학', '통계', '환경'] },
+  { label: '언어·문화', words: ['문학', '어문', '언어', '역사', '사학', '철학', '문화'] },
+  { label: '미술·디자인', words: ['미술', '디자인', '조형', '영상', '예술'] },
+];
+const aliases: Record<string, string[]> = { 의사: ['의학', '의예'], 선생님: ['교육'], 게임: ['게임', '컴퓨터', '소프트웨어'], 개발자: ['컴퓨터', '소프트웨어'], 간호사: ['간호'] };
 
 interface Props {
   filters: UniversityFilters;
@@ -29,6 +41,7 @@ export function UniversityView({ filters, onFilter, saved, onToggleSave, onCompa
   const recommendations = usePathwayData<RecommendationData>('recommendations');
   const universities = data?.universities ?? [];
   const { year, query, university, college } = filters;
+  const topic = topics.find((item) => item.label === filters.topic);
   const selectedUniversities = universities.filter((item) => !university || item.id === university);
   const colleges = [...new Set(selectedUniversities.flatMap((item) => item.years[year].units.map((unit) => unit.college)))]
     .filter(Boolean).sort((a, b) => a.localeCompare(b, 'ko'));
@@ -36,11 +49,12 @@ export function UniversityView({ filters, onFilter, saved, onToggleSave, onCompa
   const matches = selectedUniversities.flatMap((item) => item.years[year].units.flatMap((unit, index) => {
     if (college && unit.college !== college) return [];
     const searchable = subjectKey([item.name, item.short, unit.college, unit.name, unit.parent, unit.search].join(' ')).toLowerCase();
-    if (!terms.every((term) => searchable.includes(term))) return [];
+    if (!terms.every((term) => (aliases[term] ?? [term]).some((word) => searchable.includes(subjectKey(word))))) return [];
+    if (topic && !topic.words.some((word) => searchable.includes(subjectKey(word)))) return [];
     const key = [item.id, unit.college, unit.name, unit.campus ?? ''].join('|');
     return [{ item, unit, key, index }];
   }));
-  const showUniversities = !query.trim() && !university && !college;
+  const showUniversities = !query.trim() && !university && !college && !topic;
 
   return (
     <div className="mx-auto max-w-5xl space-y-5">
@@ -49,38 +63,26 @@ export function UniversityView({ filters, onFilter, saved, onToggleSave, onCompa
           <div>
             <h1 className="text-2xl font-black text-[#261d13]">대학·전공 찾기</h1>
             <p className="break-keep text-pretty mt-2 text-sm leading-relaxed text-[#594734]">
-              서울 16개 대학의 학과와 전공을 찾아볼 수 있어요. 대입 정보는 각 대학의 2027·2028학년도 시행계획을 바탕으로 정리했어요.
+              전공 이름을 몰라도 괜찮아요. 관심 분야를 누르거나 궁금한 내용을 검색해 보세요.
             </p>
           </div>
           <button type="button" className={action} onClick={onOpenSaved}>
             <Bookmark aria-hidden="true" size={16} /> 저장한 전공 {saved.length}개
           </button>
         </div>
-        <details className="mt-3 rounded-xl border border-[#ebd5bc] bg-white">
-          <summary className="min-h-11 cursor-pointer px-3 py-3 text-sm font-semibold text-[#793a00]">
-            왜 이 16개 대학인가요?
-          </summary>
-          <div className="space-y-3 px-3 pb-4 text-sm leading-relaxed text-[#594734]">
-            <p className="text-balance break-keep">앱에 담긴 대학은 교육부가 2019년 대입제도 공정성 강화 방안에서 수능 위주 전형 확대를 권고한 서울 소재 16곳이에요.</p>
-            {universities.length > 0 && (
-              <ul aria-label="수록 대학" className="grid list-disc grid-cols-2 gap-x-5 gap-y-1 pl-5 sm:grid-cols-4">
-                {[...universities].sort((a, b) => a.name.localeCompare(b.name, 'ko')).map((item) => (
-                  <li key={item.id} className="break-keep">{item.name}</li>
-                ))}
-              </ul>
-            )}
-            <a href="https://www.moe.go.kr/boardCnts/view.do?boardID=294&amp;boardSeq=79119&amp;lev=0&amp;m=020402&amp;s=moe"
-              target="_blank" rel="noopener noreferrer" className="inline-block font-semibold text-[#793a00] underline underline-offset-2">
-              교육부 발표 원문 보기 ↗
-            </a>
-          </div>
-        </details>
-        <label className="mt-5 block text-sm font-bold text-[#261d13]" htmlFor="university-search">대학명 또는 전공명</label>
+        <div className="mt-4 flex flex-wrap gap-2" role="group" aria-label="관심 분야로 전공 찾기">
+          {topics.map((item) => <button key={item.label} type="button" aria-pressed={filters.topic === item.label}
+            onClick={() => onFilter({ ...filters, topic: filters.topic === item.label ? '' : item.label, query: '', university: '', college: '' })}
+            className={`min-h-11 rounded-xl border px-3 text-sm font-semibold ${filters.topic === item.label ? 'border-[#8d4100] bg-[#8d4100] text-white' : 'border-[#d9c9b8] bg-white'}`}>{item.label}</button>)}
+        </div>
+        <p className="mt-2 text-xs leading-relaxed text-[#78634d]">분야는 전공 이름을 바탕으로 묶은 탐색용 분류예요. 여러 분야에 걸친 전공도 있어요.</p>
+        <label className="mt-4 block text-sm font-bold text-[#261d13]" htmlFor="university-search">대학·전공·궁금한 직업 검색</label>
         <div className="relative mt-1.5">
           <Search aria-hidden="true" className="pointer-events-none absolute left-3 top-3.5 h-4 w-4 text-[#705541]" />
-          <input id="university-search" type="search" className={`${control} pl-10`} placeholder="예: 서울대, 기계공학, 수학교육"
-            value={query} onChange={(event) => onFilter({ ...filters, query: event.target.value })} />
+          <input id="university-search" type="search" className={`${control} pl-10`} placeholder="예: 컴퓨터, 의사, 선생님, 서울대"
+            value={query} onChange={(event) => onFilter({ ...filters, query: event.target.value, topic: '' })} />
         </div>
+        <details className="mt-3 rounded-xl border border-[#ebd5bc] bg-white p-3"><summary className="min-h-11 cursor-pointer content-center text-sm font-semibold">검색 조건 · 대학·단과대학·자료 연도{university || college || year !== '2028' ? ' (설정됨)' : ''}</summary>
         <div className="mt-3 grid gap-3 sm:grid-cols-3">
           <label className="text-sm font-semibold">대학
             <select className={`${control} mt-1`} value={university} onChange={(e) => onFilter({ ...filters, university: e.target.value, college: '' })}>
@@ -101,7 +103,45 @@ export function UniversityView({ filters, onFilter, saved, onToggleSave, onCompa
             </select>
           </label>
         </div>
+        </details>
         <p className="mt-3 break-keep text-pretty text-xs leading-relaxed text-[#624a35]">2027학년도 고교 입학생은 보통 2030학년도 대입을 준비해요.</p>
+      </section>
+
+      {failed && <p role="alert">대학 자료를 불러오지 못했어요. <button type="button" className="underline" onClick={retry}>다시 불러오기</button></p>}
+
+      {!data && !failed && <p role="status">대학 자료를 불러오고 있어요.</p>}
+      {data && (showUniversities ? (
+        <section aria-label="대학 고르기" className="grid grid-cols-2 gap-2 sm:grid-cols-3 xl:grid-cols-4">
+          {universities.map((item) => (
+            <button key={item.id} type="button" className="flex min-h-14 items-center justify-between gap-2 rounded-xl border border-[#ebdcc9] bg-white px-3 py-2 text-left text-sm font-bold hover:bg-[#fff3e3]"
+              onClick={() => onFilter({ ...filters, university: item.id })}>
+              {item.name}<ArrowRight aria-hidden="true" size={15} className="shrink-0" />
+            </button>
+          ))}
+        </section>
+      ) : (
+        <UniversityResults key={JSON.stringify(filters)} matches={matches} year={year} saved={saved} onToggleSave={onToggleSave} onCompare={onCompare} recommendations={recommendations.data}
+          onClear={() => onFilter({ year, query: '', university: '', college: '', topic: '' })} />
+      ))}
+      <section className="space-y-3" aria-label="대학 자료 안내">        <details className="mt-3 rounded-xl border border-[#ebd5bc] bg-white">
+          <summary className="min-h-11 cursor-pointer px-3 py-3 text-sm font-semibold text-[#793a00]">
+            왜 이 16개 대학인가요?
+          </summary>
+          <div className="space-y-3 px-3 pb-4 text-sm leading-relaxed text-[#594734]">
+            <p className="text-balance break-keep">앱에 담긴 대학은 교육부가 2019년 대입제도 공정성 강화 방안에서 수능 위주 전형 확대를 권고한 서울 소재 16곳이에요.</p>
+            {universities.length > 0 && (
+              <ul aria-label="수록 대학" className="grid list-disc grid-cols-2 gap-x-5 gap-y-1 pl-5 sm:grid-cols-4">
+                {[...universities].sort((a, b) => a.name.localeCompare(b.name, 'ko')).map((item) => (
+                  <li key={item.id} className="break-keep">{item.name}</li>
+                ))}
+              </ul>
+            )}
+            <a href="https://www.moe.go.kr/boardCnts/view.do?boardID=294&amp;boardSeq=79119&amp;lev=0&amp;m=020402&amp;s=moe"
+              target="_blank" rel="noopener noreferrer" className="inline-block font-semibold text-[#793a00] underline underline-offset-2">
+              교육부 발표 원문 보기 ↗
+            </a>
+          </div>
+        </details>
         <details className="mt-3 rounded-xl border border-[#ebd5bc] bg-white">
           <summary className="min-h-11 cursor-pointer break-keep px-3 py-3 text-sm font-semibold text-[#793a00]">2030학년도 대입 자료는 언제 나오나요?</summary>
           <div className="space-y-3 break-keep px-3 pb-4 text-pretty text-sm leading-relaxed text-[#594734]">
@@ -117,24 +157,7 @@ export function UniversityView({ filters, onFilter, saved, onToggleSave, onCompa
             <a href="/parents-guide-2027.pdf#page=53" target="_blank" rel="noopener noreferrer" className="inline-block min-h-11 py-2 font-semibold text-[#793a00] underline underline-offset-2">2030 대입 일정 원문 보기 ↗</a>
           </div>
         </details>
-      </section>
-
-      {failed && <p role="alert">대학 자료를 불러오지 못했어요. <button type="button" className="underline" onClick={retry}>다시 불러오기</button></p>}
-      <SubjectReference data={recommendations.data} failed={recommendations.failed} retry={recommendations.retry} />
-      {!data && !failed && <p role="status">대학 자료를 불러오고 있어요.</p>}
-      {data && (showUniversities ? (
-        <section aria-label="대학 고르기" className="grid grid-cols-2 gap-2 sm:grid-cols-3 xl:grid-cols-4">
-          {universities.map((item) => (
-            <button key={item.id} type="button" className="flex min-h-14 items-center justify-between gap-2 rounded-xl border border-[#ebdcc9] bg-white px-3 py-2 text-left text-sm font-bold hover:bg-[#fff3e3]"
-              onClick={() => onFilter({ ...filters, university: item.id })}>
-              {item.name}<ArrowRight aria-hidden="true" size={15} className="shrink-0" />
-            </button>
-          ))}
-        </section>
-      ) : (
-        <UniversityResults key={JSON.stringify(filters)} matches={matches} year={year} saved={saved} onToggleSave={onToggleSave} onCompare={onCompare} recommendations={recommendations.data}
-          onClear={() => onFilter({ year, query: '', university: '', college: '' })} />
-      ))}
+      <SubjectReference data={recommendations.data} failed={recommendations.failed} retry={recommendations.retry} /></section>
     </div>
   );
 }

@@ -10,18 +10,22 @@ interface Props {
   originMiddle?: MiddleSchool | null;
   onOpenDetail: (id: number, tab?: DetailTabType) => void;
   onToggleWishlist: (id: number) => void;
+  saveOnly?: boolean;
+  selectedSubject?: string;
+  onSelectSubject?: (subject: string) => void;
 }
 
-export function SchoolComparisonSummary({ schools, prefs, originMiddle, onOpenDetail, onToggleWishlist }: Props) {
+export function SchoolComparisonSummary({ schools, prefs, originMiddle, onOpenDetail, onToggleWishlist, saveOnly, selectedSubject, onSelectSubject }: Props) {
   const { data, failed, retry } = usePathwayData<{ schools: Record<number, CurriculumPlan> }>('curriculum');
-  const [subject, setSubject] = useState('');
+  const [localSubject, setSubject] = useState('');
+  const subject = selectedSubject ?? localSubject;
   const subjects = [...new Set(schools.flatMap((school) => data?.schools[school.id]?.courses.map((course) => course.name) ?? []))]
     .sort((a, b) => a.localeCompare(b, 'ko'));
   return (
     <section className="space-y-4" aria-label="학교 핵심 비교">
       <label className="block text-sm font-bold">
         배우고 싶은 과목도 함께 비교해요
-        <select value={subject} onChange={(event) => setSubject(event.target.value)}
+        <select value={subject} onChange={(event) => (onSelectSubject ?? setSubject)(event.target.value)}
           className="mt-2 min-h-11 w-full rounded-xl border border-[#d9c9b8] bg-white px-3 font-normal sm:max-w-md">
           <option value="">과목을 선택해 주세요</option>
           {subjects.map((name) => <option key={name}>{name}</option>)}
@@ -55,9 +59,9 @@ export function SchoolComparisonSummary({ schools, prefs, originMiddle, onOpenDe
                 </dd></div>
               </dl>
               {subject && course && <p className="text-xs text-[#7e6954]">2027학년도 입학생 편제표{plan?.draft ? ' 초안' : ''}{plan?.partial ? ' · 일부 과목 자료' : ''} 기준</p>}
-              <button type="button" onClick={() => onToggleWishlist(school.id)} aria-pressed={saved} aria-label={`${school.name} ${saved ? '지망표에서 빼기' : '지망표에 담기'}`}
+              <button type="button" onClick={() => onToggleWishlist(school.id)} aria-pressed={saved} aria-label={`${school.name} ${saved ? saveOnly ? '살펴본 전공·과목 기록' : '지망표에서 빼기' : '지망표에 담기'}`}
                 className={`min-h-11 w-full rounded-xl border px-2 font-bold ${saved ? 'border-[#d9c9b8] bg-[#fff4e5] text-[#793a00]' : 'border-[#8d4100] bg-[#8d4100] text-white'}`}>
-                {saved ? '✓ 지망표에 담김' : '지망표에 담기'}
+                {saved ? saveOnly ? '전공·과목 기록' : '✓ 지망표에 담김' : '지망표에 담기'}
               </button>
             </article>
           );
