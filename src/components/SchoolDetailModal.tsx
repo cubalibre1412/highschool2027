@@ -3,6 +3,7 @@ import { School, MiddleSchool, UserPrefs, DetailTabType } from '../types';
 import { shortenSchoolName, formatNumber, formatRate, getKakaoRouteUrl, getDistanceText } from '../utils/geo';
 import { INTEREST_FIELDS } from '../constants';
 import { SchoolPlan2027 } from './CoursePlanner';
+import { CourseGuide } from './CourseGuide';
 import {
   X,
   MapPin,
@@ -554,18 +555,7 @@ export const SchoolDetailModal: React.FC<SchoolDetailModalProps> = ({
                 </div>
               </section>
 
-              <section className="rounded-2xl border border-[#ebdcc9] bg-white p-4 sm:p-5">
-                <h3 className="text-base font-bold text-[#261d13]">과목표 읽는 법</h3>
-                <p className="break-keep text-pretty mt-2 text-sm leading-relaxed text-[#6e5842]">
-                  교육과정표(편제표)는 3년 동안 어느 학기에 어떤 과목을 몇 학점 듣는지 보여줍니다.
-                </p>
-                <ul className="break-keep text-pretty mt-3 list-disc space-y-2 pl-5 text-sm leading-relaxed text-[#594734]">
-                  <li><strong>학기와 학점</strong> · ‘2-1’은 2학년 1학기, 과목 옆 ‘3’은 3학점을 뜻합니다.</li>
-                  <li><strong>학교 지정과 학생 선택</strong> · 지정 과목은 학교가 정하고, 학생 선택 과목은 표에 나온 묶음 안에서 고릅니다.</li>
-                  <li><strong>‘택3’의 뜻</strong> · 한 묶음에 과목이 8개 있고 ‘택3’이라고 적혀 있으면, 그중 3개를 고릅니다.</li>
-                </ul>
-                <p className="mt-3 text-xs text-[#7e6954]">참고 자료 · 경기 고교학점제 안내 연수 자료 16~18쪽</p>
-              </section>
+              <CourseGuide />
 
               {/* In-app Document Viewer for Curriculum */}
               <section className="bg-white border border-[#ebdcc9] rounded-2xl p-5 shadow-xs space-y-4">
@@ -776,6 +766,19 @@ export const SchoolDetailModal: React.FC<SchoolDetailModalProps> = ({
               </div>
 
               {/* 1st Grade Core Subject Cards */}
+              <details className="rounded-2xl border border-[#ebdcc9] bg-white">
+                <summary className="min-h-11 cursor-pointer break-keep px-4 py-3 text-sm font-bold text-[#261d13]">성취도와 석차등급은 어떻게 읽나요?</summary>
+                <div className="space-y-3 break-keep px-4 pb-4 text-pretty text-sm leading-relaxed text-[#594734]">
+                  <ul className="list-disc space-y-2 pl-5">
+                    <li><strong>성취도</strong> · A~E 또는 A~C는 성취기준에 도달한 정도를 나타내요. 과목에 따라 표시 방식이 달라요.</li>
+                    <li><strong>석차등급</strong> · 해당 과목을 듣는 학생들 사이의 상대적인 위치예요. 2022 개정 교육과정에서는 대부분의 과목에 내신 1~5등급을 함께 적지만, 석차등급을 산출하지 않는 과목도 있어요.</li>
+                    <li><strong>분할점수</strong> · A와 B처럼 성취도를 나누는 기준 점수예요. 고정 점수를 적용하거나 문항의 난이도 등을 고려해 추정하므로, A의 기준이 항상 90점인 것은 아니에요. 학교의 평가계획과 안내를 확인하세요.</li>
+                  </ul>
+                  <p>예를 들어 성취도가 A이면서 석차등급은 2등급일 수 있어요. 두 지표는 서로 다른 기준으로 산출해요.</p>
+                  <p>앱의 A 비율은 해당 공시 수강 집단에서 성취도 A를 받은 학생의 비율이에요. 내신 1등급 비율이나 개인이 받을 등급을 뜻하지 않아요. 과목평균·수강자 수·평가 방식도 함께 살펴보세요.</p>
+                  <a href="/parents-guide-2027.pdf#page=24" target="_blank" rel="noopener noreferrer" className="inline-block min-h-11 py-2 font-semibold text-[#793a00] underline underline-offset-2">성적표 읽는 법 원문 23~30쪽 보기 ↗</a>
+                </div>
+              </details>
               <section className="space-y-3">
                 <h3 className="font-bold text-sm sm:text-base text-[#261d13]">
                   1학년 핵심 공통과목 성취도

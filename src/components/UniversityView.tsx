@@ -99,6 +99,21 @@ export function UniversityView({ filters, onFilter, saved, onToggleSave, onCompa
           </label>
         </div>
         <p className="mt-3 break-keep text-pretty text-xs leading-relaxed text-[#624a35]">2027학년도 고교 입학생은 보통 2030학년도 대입을 준비해요.</p>
+        <details className="mt-3 rounded-xl border border-[#ebd5bc] bg-white">
+          <summary className="min-h-11 cursor-pointer break-keep px-3 py-3 text-sm font-semibold text-[#793a00]">2030학년도 대입 자료는 언제 나오나요?</summary>
+          <div className="space-y-3 break-keep px-3 pb-4 text-pretty text-sm leading-relaxed text-[#594734]">
+            <ol className="list-decimal space-y-2 pl-5">
+              <li><strong>2027년 3월</strong> · 고등학교에 입학해요.</li>
+              <li><strong>2027년 8월 예정</strong> · 대입 일정과 공통 원칙을 담은 대학입학전형 기본사항이 발표돼요.</li>
+              <li><strong>2028년 4월 예정</strong> · 대학별 모집인원과 전형방법 등을 담은 2030학년도 시행계획이 발표돼요.</li>
+              <li><strong>2029년</strong> · 수시·정시 모집요강에서 최종 조건을 확인하고, 수능에 응시해요.</li>
+              <li><strong>2030학년도</strong> · 대학에 입학해요.</li>
+            </ol>
+            <p>현재 앱의 2027·2028학년도 대학 자료는 전공과 전형을 탐색할 때 참고하세요. 실제 지원할 때는 2030학년도 시행계획과 최종 모집요강을 확인해야 해요.</p>
+            <p className="text-xs text-[#7e6954]">예정 일정은 「부모, 학부모가 되다」 52쪽 기준이며, 발표 기관의 안내에 따라 확인해 주세요.</p>
+            <a href="/parents-guide-2027.pdf#page=53" target="_blank" rel="noopener noreferrer" className="inline-block min-h-11 py-2 font-semibold text-[#793a00] underline underline-offset-2">2030 대입 일정 원문 보기 ↗</a>
+          </div>
+        </details>
       </section>
 
       {failed && <p role="alert">대학 자료를 불러오지 못했어요. <button type="button" className="underline" onClick={retry}>다시 불러오기</button></p>}

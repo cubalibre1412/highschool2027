@@ -1,4 +1,5 @@
 import React from 'react';
+import { CourseGuide } from './CourseGuide';
 import type { School, UserPrefs } from '../types';
 import { shortenSchoolName } from '../utils/geo';
 import { relatedSubjects, subjectKey, usePathwayData } from '../utils/pathway';
@@ -104,6 +105,20 @@ export function CoursePlanner({ schools, prefs, saved, activeMajor, subjects, cu
         <p className="break-keep text-pretty mt-3 text-sm font-semibold">{candidates.length ? `비교 학교 · ${candidates.map((school) => shortenSchoolName(school.name)).join(', ')}` : '비교할 학교를 골라 주세요.'}</p>
         {candidates.length === 1 && <p className="break-keep text-pretty mt-1 text-sm">한 학교를 더 고르면 나란히 비교할 수 있어요.</p>}
       </section>
+
+      <details className="rounded-2xl border border-[#ebdcc9] bg-white">
+        <summary className="min-h-11 cursor-pointer break-keep px-4 py-3 text-sm font-bold">과목을 고르기 전에 무엇을 살펴볼까요?</summary>
+        <div className="space-y-3 break-keep px-4 pb-4 text-pretty text-sm leading-relaxed text-[#594734]">
+          <ul className="list-disc space-y-2 pl-5">
+            <li><strong>배우고 싶은 내용</strong> · 좋아하거나 더 알아보고 싶은 분야인지 생각해 보세요. 진로가 아직 정해지지 않았다면 관심 있는 과목부터 탐색해도 좋아요.</li>
+            <li><strong>먼저 배울 과목</strong> · 미적분Ⅰ을 배운 뒤 미적분Ⅱ를 배우는 것처럼 과목에는 학습 순서가 있어요. 학교가 정한 수강 조건과 편성 학기도 확인하세요.</li>
+            <li><strong>진학에 필요한 과목</strong> · 희망 대학·전공의 해당 대입학년도 핵심·권장과목과 수능 출제 과목을 함께 살펴보세요. 앱의 관련 과목은 진로 탐색을 위한 안내예요.</li>
+          </ul>
+          <p>같이 듣고 싶은 과목을 함께 선택할 수 있는지, 희망자가 적어도 수업이 열리는지 학교에 물어보세요.</p>
+          <a href="/parents-guide-2027.pdf#page=17" target="_blank" rel="noopener noreferrer" className="inline-block min-h-11 py-2 font-semibold text-[#793a00] underline underline-offset-2">과목 선택 안내 원문 16~17쪽 보기 ↗</a>
+        </div>
+      </details>
+      <CourseGuide />
 
       {failed && <p role="alert">편제표를 불러오지 못했어요. <button type="button" className="underline" onClick={retry}>다시 시도</button></p>}
       {!data && !failed && <p role="status">편제표를 불러오고 있어요.</p>}
