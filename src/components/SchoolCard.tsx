@@ -84,14 +84,15 @@ export const SchoolCard: React.FC<SchoolCardProps> = ({
             </h3>
           </button>
 
-          <label className="flex items-center gap-1 text-xs text-[#6e5842] cursor-pointer select-none py-1 px-2 rounded-lg hover:bg-[#fcf8f2] border border-transparent hover:border-[#ebdcc9] transition-colors shrink-0 whitespace-nowrap">
+          <label className="flex min-h-11 items-center gap-2 text-sm text-[#6e5842] cursor-pointer select-none py-1 px-3 rounded-lg hover:bg-[#fcf8f2] border border-[#ebdcc9] transition-colors shrink-0 whitespace-nowrap">
             <input
               type="checkbox"
+              aria-label={`${school.name} 비교 선택`}
               checked={isCompared}
               onChange={() => onToggleCompare(school.id)}
               className="w-3.5 h-3.5 text-[#ed8200] rounded border-[#d4beaa] focus:ring-[#ed8200]"
             />
-            <span className="font-semibold">비교</span>
+            <span className="font-semibold">{isCompared ? '비교 선택됨' : '비교 선택'}</span>
           </label>
         </div>
 

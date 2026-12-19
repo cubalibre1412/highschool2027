@@ -2,6 +2,7 @@ import React from 'react';
 import { School, MiddleSchool, UserPrefs, DetailTabType } from '../types';
 import { shortenSchoolName, formatNumber, formatRate, getDistanceText } from '../utils/geo';
 import { INTEREST_FIELDS } from '../constants';
+import { SchoolComparisonSummary } from './SchoolComparisonSummary';
 const CompareCharts = React.lazy(() => import('./CompareCharts').then(module => ({ default: module.CompareCharts })));
 import { X, Check, Columns, Sparkles, BookOpen, ExternalLink } from 'lucide-react';
 
@@ -15,6 +16,7 @@ interface CompareModalProps {
   onToggleField: (fieldId: string) => void;
   onOpenCoursePlanner: () => void;
   onExploreMajors: () => void;
+  onToggleWishlist: (schoolId: number) => void;
 }
 
 export const CompareModal: React.FC<CompareModalProps> = ({
@@ -27,8 +29,34 @@ export const CompareModal: React.FC<CompareModalProps> = ({
   onToggleField,
   onOpenCoursePlanner,
   onExploreMajors,
+  onToggleWishlist,
 }) => {
   const [selectedField, setSelectedField] = React.useState<string>(prefs.fields[0] || 'engineering');
+  const dialogRef = React.useRef<HTMLDivElement>(null);
+  const closeRef = React.useRef(onClose);
+  closeRef.current = onClose;
+  React.useEffect(() => {
+    const previousFocus = document.activeElement as HTMLElement | null;
+    const previousOverflow = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+    const focusable = () => Array.from(dialogRef.current?.querySelectorAll<HTMLElement>('button:not([disabled]), a[href], select, input:not([disabled]), textarea, summary, [tabindex="0"]') ?? []).filter((element) => element.getClientRects().length > 0);
+    focusable()[0]?.focus();
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') { event.preventDefault(); closeRef.current(); }
+      if (event.key !== 'Tab') return;
+      const elements = focusable();
+      const first = elements[0];
+      const last = elements[elements.length - 1];
+      if (event.shiftKey && document.activeElement === first) { event.preventDefault(); last?.focus(); }
+      else if (!event.shiftKey && document.activeElement === last) { event.preventDefault(); first?.focus(); }
+    };
+    document.addEventListener('keydown', onKeyDown);
+    return () => {
+      document.body.style.overflow = previousOverflow;
+      document.removeEventListener('keydown', onKeyDown);
+      if (previousFocus?.isConnected) previousFocus.focus({ preventScroll: true });
+    };
+  }, []);
 
   const comparedSchools = compareIds
     .map((id) => schools.find((s) => s.id === id))
@@ -60,7 +88,7 @@ export const CompareModal: React.FC<CompareModalProps> = ({
   ) || [];
 
   return (
-    <div className="fixed inset-0 z-50 overflow-y-auto bg-black/60 backdrop-blur-xs flex items-center justify-center p-3 sm:p-5 animate-in fade-in duration-200">
+    <div ref={dialogRef} role="dialog" aria-modal="true" aria-label="학교 비교" className="fixed inset-0 z-50 overflow-y-auto bg-black/60 backdrop-blur-xs flex items-center justify-center p-2 sm:p-5 animate-in fade-in duration-200">
       <div className="bg-[#fffdfa] rounded-3xl max-w-5xl w-full max-h-[92vh] flex flex-col shadow-2xl border border-[#ebdcc9] overflow-hidden">
         {/* Header */}
         <div className="px-4 sm:px-6 py-4 bg-[#fbf5ec] border-b border-[#ebdcc9] flex items-center justify-between gap-3 shrink-0">
@@ -71,7 +99,7 @@ export const CompareModal: React.FC<CompareModalProps> = ({
             <div className="min-w-0">
               <div className="flex flex-wrap items-center gap-2">
                 <span className="text-xs font-bold text-[#b85e00] tracking-wider uppercase">
-                  SIDE BY SIDE COMPARISON
+                  관심 학교 비교
                 </span>
                 <span className="text-xs bg-white text-[#7d674f] px-2 py-0.5 rounded-full font-bold border border-[#e5d5bf] whitespace-nowrap">
                   {comparedSchools.length}개교 선택
@@ -85,14 +113,16 @@ export const CompareModal: React.FC<CompareModalProps> = ({
           <button
             onClick={onClose}
             aria-label="닫기"
-            className="p-2 text-[#7d674f] hover:text-[#261d13] hover:bg-[#ede0ce] rounded-full transition-colors shrink-0"
+            className="min-h-11 min-w-11 p-2 text-[#7d674f] hover:text-[#261d13] hover:bg-[#ede0ce] rounded-full transition-colors shrink-0"
           >
             <X className="w-6 h-6" />
           </button>
         </div>
 
         {/* Content Body */}
-        <div className="flex-1 overflow-y-auto p-5 sm:p-7 space-y-8">
+        <div className="min-h-0 flex-1 overflow-y-auto p-3 sm:p-6 space-y-5">
+          <SchoolComparisonSummary schools={comparedSchools} prefs={prefs} originMiddle={originMiddle}
+            onOpenDetail={(id, tab) => { onClose(); onOpenDetail(id, tab); }} onToggleWishlist={onToggleWishlist} />
           <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[#ebdcc9] bg-[#fff7ec] p-4">
             <p className="text-sm font-semibold">입학 후 듣고 싶은 과목이 있나요?</p>
             <div className="flex flex-wrap gap-2">
@@ -105,14 +135,18 @@ export const CompareModal: React.FC<CompareModalProps> = ({
             </div>
           </div>
           {/* Visual Comparison Charts Component using Recharts */}
+          <details className="rounded-xl border border-[#ebdcc9] bg-white p-3 sm:p-4">
+            <summary className="min-h-11 cursor-pointer content-center text-sm font-bold">그래프로 비교하기</summary>
           <React.Suspense fallback={<p className="text-sm text-[#8c745c]">비교 차트를 불러오고 있습니다…</p>}><CompareCharts
             schools={comparedSchools}
             originMiddle={originMiddle}
             prefs={prefs}
           /></React.Suspense>
+          </details>
 
           {/* 1. Core General Comparison Table */}
-          <section className="space-y-3">
+          <details className="space-y-3 rounded-xl border border-[#ebdcc9] bg-white p-3 sm:p-4">
+            <summary className="min-h-11 cursor-pointer content-center text-sm font-bold">입학생·졸업생 진학률 등 상세 수치 보기</summary>
             <h3 className="font-bold text-sm sm:text-base text-[#2c2115] flex items-center gap-2">
               <span>기본 항목 & 통학·정원 비교</span>
             </h3>
@@ -311,10 +345,11 @@ export const CompareModal: React.FC<CompareModalProps> = ({
                 </tbody>
               </table>
             </div>
-          </section>
+          </details>
 
           {/* 2. Field-by-Field Subject Comparison */}
-          <section className="space-y-4 pt-4 border-t border-[#ebdcc9]">
+          <details className="space-y-4 rounded-xl border border-[#ebdcc9] bg-white p-3 sm:p-4">
+            <summary className="min-h-11 cursor-pointer content-center text-sm font-bold">2026학년도 관심 분야별 수강 과목 보기</summary>
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
               <div>
                 <h3 className="font-bold text-sm sm:text-base text-[#2c2115] flex items-center gap-2">
@@ -436,7 +471,7 @@ export const CompareModal: React.FC<CompareModalProps> = ({
               </table>
             </div>
 
-          </section>
+          </details>
         </div>
 
         {/* Modal Footer */}

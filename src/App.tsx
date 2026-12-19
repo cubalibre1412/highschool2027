@@ -141,7 +141,7 @@ export default function App() {
   };
 
   const selectMajor = (key: string) => {
-    setPathway((previous) => ({ ...previous, activeKey: key }));
+    setPathway((previous) => previous.activeKey === key ? previous : ({ ...previous, activeKey: key, subjects: [], currentSubject: '' }));
   };
 
   const chooseCourseSchools = () => {
@@ -151,7 +151,7 @@ export default function App() {
 
   const compareMajor = (key: string) => {
     selectMajor(key);
-    chooseCourseSchools();
+    changeView('courses');
   };
 
   // Fetch /data.json
@@ -303,7 +303,7 @@ export default function App() {
     : null;
 
   return (
-    <div className="min-h-screen bg-[#faf8f5] flex flex-col font-sans text-[#2c241c]">
+    <div className={`min-h-screen bg-[#faf8f5] flex flex-col font-sans text-[#2c241c] ${currentView === 'schools' && prefs.compare.length ? 'pb-64 sm:pb-48 md:pb-32' : ''}`}>
       {/* Global Top Navigation */}
       <Header
         currentView={currentView}
@@ -315,7 +315,7 @@ export default function App() {
       />
 
       {/* Main Container */}
-      <main className={`flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-8 ${currentView === 'schools' && prefs.compare.length ? 'pb-32 sm:pb-24' : ''}`}>
+      <main className="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-8">
         {currentView === 'home' && (
           <PathwayHome onNavigate={changeView} savedCount={pathway.saved.length} compareCount={prefs.compare.length} wishlistCount={prefs.wishlist.length} />
         )}
@@ -337,6 +337,7 @@ export default function App() {
             currentSubject={pathway.currentSubject} onFocusSubject={(currentSubject) => setPathway((previous) => ({ ...previous, currentSubject }))}
             onSelectMajor={selectMajor} onSelectSubjects={(subjects) => setPathway((previous) => ({ ...previous, subjects }))}
             onSelectSchools={chooseCourseSchools} onExploreMajors={() => changeView('universities')}
+            onToggleCompare={toggleCompare}
             onAddSchool={toggleWishlist} onSaveNote={(id, note) => setPrefs((previous) => ({ ...previous, notes: { ...previous.notes, [id]: note } }))}
             onOpenWishlist={() => changeView('wishlist')} />
         )}
@@ -425,6 +426,7 @@ export default function App() {
           onOpenDetail={handleOpenDetail}
           onOpenCoursePlanner={() => changeView('courses')}
           onExploreMajors={() => changeView('universities')}
+          onToggleWishlist={toggleWishlist}
           onToggleField={(fieldId) => {
             const next = prefs.fields.includes(fieldId)
               ? prefs.fields.filter((x) => x !== fieldId)

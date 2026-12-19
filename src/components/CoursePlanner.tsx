@@ -63,16 +63,19 @@ interface PlannerProps {
   onSelectMajor: (key: string) => void;
   onSelectSubjects: (subjects: string[]) => void;
   onSelectSchools: () => void;
+  onToggleCompare: (id: number) => void;
   onExploreMajors: () => void;
   onAddSchool: (id: number) => void;
   onSaveNote: (id: number, note: string) => void;
   onOpenWishlist: () => void;
 }
 
-export function CoursePlanner({ schools, prefs, saved, activeMajor, subjects, currentSubject, onFocusSubject, onSelectMajor, onSelectSubjects, onSelectSchools, onExploreMajors, onAddSchool, onSaveNote, onOpenWishlist }: PlannerProps) {
+export function CoursePlanner({ schools, prefs, saved, activeMajor, subjects, currentSubject, onFocusSubject, onSelectMajor, onSelectSubjects, onSelectSchools, onToggleCompare, onExploreMajors, onAddSchool, onSaveNote, onOpenWishlist }: PlannerProps) {
   const { data, failed, retry } = usePathwayData<Plans>('curriculum');
   const recommendations = usePathwayData<RecommendationData>('recommendations');
   const [query, setQuery] = React.useState('');
+  const [choosingSchools, setChoosingSchools] = React.useState(false);
+  const comparisonRef = React.useRef<HTMLElement>(null);
   const candidates = prefs.compare.flatMap((id) => schools.filter((school) => school.id === id));
   const allSubjects = [...new Map(Object.values(data?.schools ?? {}).flatMap((plan) =>
     plan.courses.map((course) => [subjectKey(course.name), course.name] as const))).values()]
@@ -84,6 +87,10 @@ export function CoursePlanner({ schools, prefs, saved, activeMajor, subjects, cu
   const quickChoices = choices.slice(0, 6);
   if (active && !quickChoices.includes(active)) quickChoices.push(active);
   const matches = allSubjects.filter((name) => subjectKey(name).includes(subjectKey(query.trim()))).slice(0, 12);
+  const eligibleSchools = schools.filter((school) => prefs.gender !== 'male' || !school.girls);
+  const findCourse = (school: School) => data?.schools[school.id]?.courses.find((course) => subjectKey(course.name) === subjectKey(active ?? ''));
+  const schoolChoices = [...eligibleSchools].sort((a, b) =>
+    Number(Boolean(findCourse(b))) - Number(Boolean(findCourse(a))) || a.name.localeCompare(b.name, 'ko'));
   const addSubject = (name: string) => {
     onSelectSubjects([...new Set([...subjects, name])]);
     onFocusSubject(name);
@@ -93,8 +100,8 @@ export function CoursePlanner({ schools, prefs, saved, activeMajor, subjects, cu
   return (
     <div className="mx-auto max-w-5xl space-y-4">
       <section className="rounded-3xl border border-[#ebd5bc] bg-[#fff7ec] p-4 sm:p-7">
-        <h1 className="break-keep text-balance text-2xl font-black">2027학년도 입학생 과목 비교</h1>
-        <p className="break-keep text-pretty mt-2 text-sm leading-relaxed text-[#594734]">과목을 하나 고르면 학교마다 언제, 어떻게 듣는지 볼 수 있어요.</p>
+        <h1 className="break-keep text-balance text-xl font-black sm:text-2xl">배우고 싶은 과목으로 학교 비교</h1>
+        <p className="break-keep text-pretty mt-2 text-sm leading-relaxed text-[#594734]">과목을 고르고, 학교 두 곳을 골라 언제 배우는지 살펴보세요.</p>
         <div className="mt-4 flex flex-wrap items-end gap-2">
           <label className="min-w-0 flex-1 text-sm font-semibold sm:flex-none">
             관심 전공
@@ -105,37 +112,20 @@ export function CoursePlanner({ schools, prefs, saved, activeMajor, subjects, cu
             </select>
           </label>
           <button type="button" className={secondary} onClick={onExploreMajors}>다른 전공 찾아보기</button>
-          <button type="button" className={secondary} onClick={onSelectSchools}>비교할 학교 고르기</button>
         </div>
         <p className="break-keep text-pretty mt-3 text-sm font-semibold">{candidates.length ? `비교 학교 · ${candidates.map((school) => shortenSchoolName(school.name)).join(', ')}` : '비교할 학교를 골라 주세요.'}</p>
         {candidates.length === 1 && <p className="break-keep text-pretty mt-1 text-sm">한 학교를 더 고르면 나란히 비교할 수 있어요.</p>}
       </section>
 
-      <details className="rounded-2xl border border-[#ebdcc9] bg-white">
-        <summary className="min-h-11 cursor-pointer break-keep px-4 py-3 text-sm font-bold">과목을 고르기 전에 무엇을 살펴볼까요?</summary>
-        <div className="space-y-3 break-keep px-4 pb-4 text-pretty text-sm leading-relaxed text-[#594734]">
-          <ul className="list-disc space-y-2 pl-5">
-            <li><strong>배우고 싶은 내용</strong> · 좋아하거나 더 알아보고 싶은 분야인지 생각해 보세요. 진로가 아직 정해지지 않았다면 관심 있는 과목부터 탐색해도 좋아요.</li>
-            <li><strong>먼저 배울 과목</strong> · 미적분Ⅰ을 배운 뒤 미적분Ⅱ를 배우는 것처럼 과목에는 학습 순서가 있어요. 학교가 정한 수강 조건과 편성 학기도 확인하세요.</li>
-            <li><strong>진학에 필요한 과목</strong> · 희망 대학·전공의 해당 대입학년도 핵심·권장과목과 수능 출제 과목을 함께 살펴보세요. 앱의 관련 과목은 진로 탐색을 위한 안내예요.</li>
-          </ul>
-          <p>같이 듣고 싶은 과목을 함께 선택할 수 있는지, 희망자가 적어도 수업이 열리는지 학교에 물어보세요.</p>
-          <a href="/parents-guide-2027.pdf#page=17" target="_blank" rel="noopener noreferrer" className="inline-block min-h-11 py-2 font-semibold text-[#793a00] underline underline-offset-2">과목 선택 안내 원문 16~17쪽 보기 ↗</a>
-        </div>
-      </details>
-      <CourseGuide />
-      {activeMajor && recommendations.data && <MajorRecommendations data={recommendations.data} major={activeMajor} />}
-      <SubjectReference data={recommendations.data} failed={recommendations.failed} retry={recommendations.retry} />
-
       {failed && <p role="alert">편제표를 불러오지 못했어요. <button type="button" className="underline" onClick={retry}>다시 시도</button></p>}
       {!data && !failed && <p role="status">편제표를 불러오고 있어요.</p>}
-      {data && candidates.length >= 2 && (
+      {data && (
         <>
           <section className="space-y-3 rounded-2xl border border-[#ebdcc9] bg-white p-4">
-            <h2 className="text-base font-bold">비교할 과목 고르기</h2>
+            <h2 className="text-base font-bold">어떤 과목이 궁금한가요?</h2>
             {activeMajor && !suggested.length && <p className="break-keep text-pretty text-sm">이 전공에 연결된 과목 안내가 아직 없어요. 궁금한 과목을 직접 골라 보세요.</p>}
             {activeMajor && suggested.length > 0 && <p className="break-keep text-pretty text-sm text-[#594734]">
-              {officialSubjects.length ? (subjects.length ? '직접 고른 과목을 비교하고 있어요. 위의 2028학년도 권장·반영과목 안내에서 선택 조건도 함께 확인하세요.' : '어디가의 2028학년도 안내에 이름이 나온 과목부터 표시해요. ‘또는’, ‘몇 과목 이상’ 같은 조건은 위의 권장·반영과목 안내를 펼쳐 함께 읽어 보세요.') :
+              {officialSubjects.length ? (subjects.length ? '직접 고른 과목을 비교하고 있어요. 아래의 2028학년도 권장·반영과목 안내에서 선택 조건도 함께 확인하세요.' : '어디가의 2028학년도 안내에 이름이 나온 과목부터 표시해요. ‘또는’, ‘몇 과목 이상’ 같은 조건은 아래의 권장·반영과목 안내를 펼쳐 함께 읽어 보세요.') :
                 '관련 과목은 진로 탐색에 참고하세요. 대학별 핵심·권장과목은 해당 대입학년도의 대학 안내에서 확인해 주세요.'}
             </p>}
             <label className="block text-sm font-semibold">
@@ -173,7 +163,38 @@ export function CoursePlanner({ schools, prefs, saved, activeMajor, subjects, cu
             )}
           </section>
 
-          <section className="space-y-3">
+          <section className="space-y-3 rounded-2xl border border-[#ebdcc9] bg-white p-4" aria-label="과목을 비교할 학교 선택">
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <p className="break-keep text-sm">{active ? `‘${active}’ 편성이 확인된 학교부터 살펴볼 수 있어요.` : '궁금한 학교 2~4곳을 골라 보세요.'}</p>
+              <button type="button" className={primary} aria-expanded={choosingSchools} aria-controls="course-school-picker"
+                onClick={() => setChoosingSchools(!choosingSchools)}>{choosingSchools ? '학교 목록 접기' : active ? '이 과목을 배우는 학교 보기' : '비교할 학교 고르기'}</button>
+            </div>
+            {choosingSchools && <div id="course-school-picker" className="space-y-3">
+              <p className="text-xs text-[#7e6954]">학교를 눌러 최대 4곳까지 선택하세요. 자료 미확인은 과목이 없다는 뜻과 다를 수 있어요.</p>
+              <div className="grid max-h-[50vh] gap-2 overflow-y-auto overscroll-contain pr-1 sm:grid-cols-2 lg:grid-cols-3">
+                {schoolChoices.map((school) => {
+                  const selected = prefs.compare.includes(school.id);
+                  const course = findCourse(school);
+                  const plan = data.schools[school.id];
+                  return <label key={school.id} className={`flex min-h-16 cursor-pointer items-start gap-3 rounded-xl border p-3 text-sm ${selected ? 'border-[#a34f00] bg-[#fff4e5]' : 'border-[#ebdcc9] bg-white'}`}>
+                    <input type="checkbox" aria-label={`${school.name} 과목 비교 선택`} checked={selected}
+                      disabled={!selected && candidates.length >= 4} onChange={() => onToggleCompare(school.id)} className="mt-1 h-5 w-5 shrink-0 accent-[#a34f00]" />
+                    <span className="min-w-0 break-keep"><strong className="block">{shortenSchoolName(school.name)}</strong>
+                      <span className="mt-1 block text-xs text-[#7e6954]">{active ? course ? `편성 확인${plan.draft ? ' · 초안' : ''}${plan.partial ? ' · 일부 자료' : ''}` : plan?.courses.length ? '확보한 편제표에서 미확인' : '입학생용 편제표 자료 미확인' : plan?.courses.length ? '입학생용 편제표 확인' : '입학생용 편제표 자료 미확인'}</span>
+                    </span>
+                  </label>;
+                })}
+              </div>
+              <div className="sticky bottom-2 flex flex-wrap items-center justify-between gap-2 rounded-xl border border-[#ebdcc9] bg-[#fff7ec] p-3 shadow-sm">
+                <p className="text-sm font-bold" aria-live="polite">{candidates.length}개 학교 선택{candidates.length < 2 ? ' · 두 곳부터 비교할 수 있어요' : ''}</p>
+                <button type="button" disabled={candidates.length < 2} className={`${primary} disabled:opacity-50`}
+                  onClick={() => { setChoosingSchools(false); requestAnimationFrame(() => comparisonRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' })); }}>선택한 {candidates.length}개 학교 비교</button>
+              </div>
+              <button type="button" className="min-h-11 text-sm underline" onClick={onSelectSchools}>학교 상세 목록에서 살펴보기</button>
+            </div>}
+          </section>
+
+          {candidates.length >= 2 && <section ref={comparisonRef} className="scroll-mt-36 space-y-3">
             <h2 className="break-keep text-balance text-lg font-bold">{active ? `${active}, 학교마다 어떻게 배우나요?` : '학교별 편제표 확인 현황'}</h2>
             <div className="grid gap-3 md:grid-cols-2">
               {candidates.map((school) => {
@@ -229,9 +250,25 @@ export function CoursePlanner({ schools, prefs, saved, activeMajor, subjects, cu
               })}
             </div>
             {candidates.some((school) => prefs.wishlist.includes(school.id)) && <button type="button" className={primary} onClick={onOpenWishlist}>내 지망표에서 순서 정하기</button>}
-          </section>
+          </section>}
         </>
       )}
+      <details className="rounded-2xl border border-[#ebdcc9] bg-white">
+        <summary className="min-h-11 cursor-pointer break-keep px-4 py-3 text-sm font-bold">과목을 고르기 전에 무엇을 살펴볼까요?</summary>
+        <div className="space-y-3 break-keep px-4 pb-4 text-pretty text-sm leading-relaxed text-[#594734]">
+          <ul className="list-disc space-y-2 pl-5">
+            <li><strong>배우고 싶은 내용</strong> · 좋아하거나 더 알아보고 싶은 분야인지 생각해 보세요. 진로가 아직 정해지지 않았다면 관심 있는 과목부터 탐색해도 좋아요.</li>
+            <li><strong>먼저 배울 과목</strong> · 미적분Ⅰ을 배운 뒤 미적분Ⅱ를 배우는 것처럼 과목에는 학습 순서가 있어요. 학교가 정한 수강 조건과 편성 학기도 확인하세요.</li>
+            <li><strong>진학에 필요한 과목</strong> · 희망 대학·전공의 해당 대입학년도 핵심·권장과목과 수능 출제 과목을 함께 살펴보세요. 앱의 관련 과목은 진로 탐색을 위한 안내예요.</li>
+          </ul>
+          <p>같이 듣고 싶은 과목을 함께 선택할 수 있는지, 희망자가 적어도 수업이 열리는지 학교에 물어보세요.</p>
+          <a href="/parents-guide-2027.pdf#page=17" target="_blank" rel="noopener noreferrer" className="inline-block min-h-11 py-2 font-semibold text-[#793a00] underline underline-offset-2">과목 선택 안내 원문 16~17쪽 보기 ↗</a>
+        </div>
+      </details>
+      <CourseGuide />
+      {activeMajor && recommendations.data && <MajorRecommendations data={recommendations.data} major={activeMajor} />}
+      <SubjectReference data={recommendations.data} failed={recommendations.failed} retry={recommendations.retry} />
+
     </div>
   );
 }

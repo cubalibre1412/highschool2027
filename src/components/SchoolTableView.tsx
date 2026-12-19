@@ -95,7 +95,7 @@ export const SchoolTableView: React.FC<SchoolTableViewProps> = ({
                     onChange={() => onToggleCompare(s.id)}
                     className="w-3.5 h-3.5 text-[#ed8200] rounded border-[#d4beaa] focus:ring-[#ed8200]"
                   />
-                  <span className="font-semibold">비교</span>
+                  <span className="font-semibold">{isCompared ? '선택됨' : '비교 선택'}</span>
                 </label>
               </div>
 
@@ -232,7 +232,8 @@ export const SchoolTableView: React.FC<SchoolTableViewProps> = ({
                   }`}
                 >
                   {/* Compare checkbox */}
-                  <td className="py-2.5 px-2 text-center">
+                  <td className="py-1 px-1 text-center">
+                    <label className="flex min-h-11 min-w-11 cursor-pointer items-center justify-center rounded-lg hover:bg-[#fff1de]">
                     <input
                       type="checkbox"
                       checked={isCompared}
@@ -240,6 +241,7 @@ export const SchoolTableView: React.FC<SchoolTableViewProps> = ({
                       aria-label={`${s.name} 비교 선택`}
                       className="w-3.5 h-3.5 text-[#ed8200] rounded border-[#d4beaa] focus:ring-[#ed8200] cursor-pointer"
                     />
+                    </label>
                   </td>
 
                   {/* School name & badges */}
